@@ -19,3 +19,18 @@ class CommercialTests(unittest.TestCase):
                     "by_price": {}}
         with self.assertRaisesRegex(ValueError, "Mismatch"):
             ci.reconcile([order()], evidence)
+
+    def test_support(self):
+        self.assertFalse(ci.supported(9, 3))
+        self.assertFalse(ci.supported(10, 2))
+        self.assertTrue(ci.supported(10, 3))
+
+    def test_bridge(self):
+        a, b = order(), order("2")
+        changed = ci.repricing_note(2.1, 1.85, 2.1)
+        checks = {a: (ci.classify(None, ""), "", None),
+                  b: (ci.classify(1, changed), changed, 6)}
+        rows = ci.bridge([a, b], checks)
+        self.assertIsNone(rows[0]["qualifying_gap_gbp"])
+        self.assertEqual(rows[1]["status"], "Review possible repricing")
+        self.assertEqual(rows[1]["qualifying_gap_gbp"], 0)

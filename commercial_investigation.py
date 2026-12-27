@@ -8,6 +8,9 @@ from statistics import median
 
 from product_case import ROOT, SKU, SUMMARY, BANDS, verify_product
 from src.segmentation import assign
+from src.benchmarking import repricing_note
+from src.exceptions import amounts, classify
+from collections import defaultdict
 
 DETAIL = ROOT / "outputs/segmentation/band_peer_detail_v3.csv"
 OUT = ROOT / "outputs/commercial"
@@ -73,5 +76,61 @@ def load():
     return orders, rows
 
 
+def supported(invoices, buyers):
+    return invoices >= 10 and buyers >= 3
+
+
+def audit(orders, rows):
+    checks = {}
+    for o, row in zip(orders, rows, strict=True):
+        peers = [p for p in orders if p.band == o.band and p.buyer != o.buyer
+                 and 1 <= (o.day - p.day).days <= 56]
+        buyers = len({p.buyer for p in peers})
+        ok = supported(len(peers), buyers)
+        if (len(peers), buyers, int(ok)) != tuple(int(row[k]) for k in
+                                                 ("peer_invoices", "peer_customers", "supported")):
+            raise ValueError("Peer counts differ")
+        for key, start, end in (("earlier", 15, 56), ("recent", 1, 14), ("reference_price", 1, 56)):
+            prices = [p.price for p in peers if start <= (o.day - p.day).days <= end]
+            expected = median(prices) if prices and (key != "reference_price" or ok) else None
+            if bool(row[key]) != (expected is not None) or (
+                    expected is not None and abs(D(row[key]) - expected) > D("1e-10")):
+                raise ValueError(f"Peer median differs for {key}")
+        ref, earlier, recent = (D(row[k]) if row[k] else None
+                                for k in ("reference_price", "earlier", "recent"))
+        note = repricing_note(ref, earlier, recent)
+        unit, _, _, gap = amounts(ref, o.price, o.qty)
+        checks[o] = classify(unit, note), note, gap
+    return checks
+
+
+def write(name, records):
+    OUT.mkdir(parents=True, exist_ok=True)
+    with (OUT / f"{name}.csv").open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.DictWriter(file, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
+
+
+def bridge(small, checks):
+    groups = defaultdict(list)
+    for o in small:
+        groups[o.band, checks[o][0]].append(o)
+    result = []
+    for (band, status), group in sorted(groups.items()):
+        n, units, sales = totals(group)
+        gap = None if status == "Insufficient data" else D("0.00")
+        if status == "Below reference":
+            gap = sum(checks[o][2] for o in group).quantize(D(".01"))
+        result.append(dict(band=band, status=status, purchases=n, units=units, sales_gbp=sales,
+                           discounted_units=sum(o.qty for o in group if o.price < FULL),
+                           flat_difference_gbp=FULL * units - sales, qualifying_gap_gbp=gap,
+                           one_period_empty=sum(checks[o][1] == "One period empty" for o in group)))
+    return result
+
+
 if __name__ == "__main__":
-    print(totals(load()[0]))
+    orders, rows = load()
+    checks = audit(orders, rows)
+    small = [o for o in orders if o.qty <= 24]
+    write("price_bridge", bridge(small, checks))
