@@ -44,3 +44,10 @@ class CommercialTests(unittest.TestCase):
         self.assertEqual(row["later_same_band_full_buyers"], 1)
         self.assertEqual(row["remaining_gbp"], 0)
         self.assertIsNone(ci.recurrence([c], checks)[0]["largest_share_pct"])
+
+    def test_bulk_boundaries(self):
+        rows = [order(str(q), qty=q) for q in (24, 25, 48, 49)]
+        mid, high = ci.bulk(rows)
+        self.assertEqual((mid["units"], high["units"]), (73, 49))
+        self.assertEqual((mid["multiple_orders"], mid["multiple_dates"]), (1, 0))
+        self.assertIsNone(high["peer_gap_gbp"])

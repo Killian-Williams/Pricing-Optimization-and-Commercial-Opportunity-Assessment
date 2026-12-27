@@ -167,9 +167,31 @@ def recurrence(small, checks):
     return result
 
 
+def bulk(orders):
+    result = []
+    for band in BANDS[2:]:
+        group = [o for o in orders if o.band == band]
+        n, units, sales = totals(group)
+        buyers = defaultdict(list)
+        for o in group:
+            buyers[o.buyer].append(o)
+        largest = max((totals(items)[2] for items in buyers.values()), default=D(0))
+        result.append(dict(band=band, purchases=n, units=units, sales_gbp=sales,
+                           buyers=len(buyers), largest_buyer_gbp=largest,
+                           largest_share_pct=share(largest, sales),
+                           multiple_orders=sum(len(items) > 1 for items in buyers.values()),
+                           multiple_dates=sum(len({o.day for o in items}) > 1
+                                              for items in buyers.values()),
+                           largest_order_units=max((o.qty for o in group), default=0),
+                           discounted_orders=sum(o.price < FULL for o in group),
+                           peer_gap_gbp=None))
+    return result
+
+
 if __name__ == "__main__":
     orders, rows = load()
     checks = audit(orders, rows)
     small = [o for o in orders if o.qty <= 24]
     write("price_bridge", bridge(small, checks))
     write("recurrence", recurrence(small, checks))
+    write("bulk", bulk(orders))
