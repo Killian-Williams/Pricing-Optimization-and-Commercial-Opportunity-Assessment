@@ -76,5 +76,73 @@ def frontier(pools, gaps, reference):
     return results
 
 
+def compare(picks, skip=None):
+    a, b = [combine(picks, s, skip) for s in ("pricing", "discount")]
+    common = a.keys() & b.keys()
+    return dict(period=skip or "None", shared=len(common), shared_gbp=float(known({k: a[k] for k in common})),
+                pricing=float(known(a)), discount=float(known(b)), lead=float(known(a) - known(b)))
+
+
+def stress(pools, gaps):
+    picks = replay(pools, gaps, 5)
+    paired = [compare(picks, m) for m in (None, *MONTHS)]
+    a, b = [combine(picks, s) for s in ("pricing", "discount")]
+    amounts = Counter()
+    for (_, buyer), gap in a.items():
+        amounts[buyer] += gap or 0
+    top = max(amounts.values())
+    # Other buyers cannot change either top five when removed.
+    buyers = sorted({c for _, c in a.keys() | b.keys()})
+    leads = [compare(replay(pools, gaps, 5, c))["lead"] for c in buyers]
+    return dict(omissions=paired, pricing_buyers=len(amounts), top=float(top),
+                remaining=float(known(a) - top), tested_buyers=len(buyers),
+                minimum=min(leads), maximum=max(leads), nonpositive=sum(v <= 0 for v in leads))
+
+
+def matched(reference):
+    data = {}
+    for r in reference:
+        if (r["comparison_mode"] == "matched_volume" and r["review_month"] == "All"
+                and r["strategy"] in ("discount", "pricing")):
+            item = data.setdefault(r["scenario"], dict(rule=r["scenario"], reviews=int(r["reviews"])))
+            require(item["reviews"] == int(r["reviews"]), "Unequal review volumes")
+            item[r["strategy"]] = float(r["captured_gbp"])
+    require(len(data) == 11, "Incomplete sensitivity grid")
+    for item in data.values():
+        item["lead"] = round(item["pricing"] - item["discount"], 2)
+    return list(data.values())
+
+
+def economics(front):
+    pooled = {(r["strategy"], r["cap"]): r for r in front if r["period"] == "All"}
+    result = []
+    for label, base, target in [
+            ("Start five", None, ("pricing", 5)),
+            ("Switch from discount", ("discount", 5), ("pricing", 5)),
+            ("Expand to ten", ("pricing", 5), ("pricing", 10)),
+            ("Expand to twenty", ("pricing", 10), ("pricing", 20)),
+            ("Five to six", ("pricing", 5), ("pricing", 6)),
+            ("Six to ten", ("pricing", 6), ("pricing", 10))]:
+        a = pooled.get(base, dict(reviews=0, captured_gbp=0))
+        b = pooled[target]
+        n = b["reviews"] - a["reviews"]
+        gap = D(str(b["captured_gbp"])) - D(str(a["captured_gbp"]))
+        for rate in (0, 25, 50, 75, 100):
+            value = gap * rate / 100
+            result.append(dict(decision=label, added=n, gap=float(gap), percent=rate,
+                               value=float(value), ceiling=float(value/n) if n else None))
+    return result
+
+
+def build():
+    pools, gaps, reference = inputs()
+    front = frontier(pools, gaps, reference)
+    return dict(frontier=front, stress=stress(pools, gaps), matched=matched(reference),
+                economics=economics(front))
+
+
 if __name__ == "__main__":
-    print([x for x in frontier(*inputs()) if x["period"] == "All" and x["cap"] == 5])
+    data = build()
+    OUT.mkdir(exist_ok=True)
+    (OUT / "analysis.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+    print(data["stress"])
