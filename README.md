@@ -1,6 +1,6 @@
 # Pricing Analysis
 
-**How should an online retail company price a product to increase revenue while maintaining customer demand?**
+**Where is the business potentially losing revenue through inconsistent pricing, and which pricing opportunities should management prioritise for investigation?**
 
 This project uses [Online Retail II](https://doi.org/10.24432/C5CG6D) transactions to investigate that question for the **Red Retrospot Hand Warmer (SKU 22632)**. It compares unit prices across similar UK orders to help a pricing analyst decide which discounts warrant review. The analysis measures historical price differences. Estimating how buyers would respond to a price change requires a separate demand study.
 
