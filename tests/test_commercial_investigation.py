@@ -34,3 +34,13 @@ class CommercialTests(unittest.TestCase):
         self.assertIsNone(rows[0]["qualifying_gap_gbp"])
         self.assertEqual(rows[1]["status"], "Review possible repricing")
         self.assertEqual(rows[1]["qualifying_gap_gbp"], 0)
+
+    def test_follow_up(self):
+        a, b, c = order(), order("2"), order("3", day=2, price="2.10")
+        checks = {a: ("Below reference", "", ci.D("1.50")), b: ("Below reference", "", ci.D("1.50")),
+                  c: ("Consistent", "", 0)}
+        row = ci.recurrence([a, b, c], checks)[0]
+        self.assertEqual(row["repeat_gap_buyers"], 0)
+        self.assertEqual(row["later_same_band_full_buyers"], 1)
+        self.assertEqual(row["remaining_gbp"], 0)
+        self.assertIsNone(ci.recurrence([c], checks)[0]["largest_share_pct"])

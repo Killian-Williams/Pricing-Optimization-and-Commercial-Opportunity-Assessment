@@ -129,8 +129,47 @@ def bridge(small, checks):
     return result
 
 
+def share(amount, total):
+    return (100 * amount / total).quantize(D("0.01")) if total else None
+
+
+def recurrence(small, checks):
+    cases = [o for o in small if checks[o][0] == "Below reference"]
+    days = sorted({o.day for o in cases})
+    result = []
+    for day in [None, *days]:
+        group = [o for o in cases if day is None or day == o.day]
+        buyers = defaultdict(list)
+        for o in group:
+            buyers[o.buyer].append(o)
+        gaps = [sum(checks[o][2] for o in items) for items in buyers.values()]
+        total = sum(gaps, D("0.00")).quantize(D(".01"))
+        largest = max(gaps, default=D(0)).quantize(D(".01"))
+        later, same, full = set(), set(), set()
+        for o in group:
+            for p in small:
+                if p.buyer == o.buyer and p.day > o.day:
+                    later.add(o.buyer)
+                    if p.band == o.band:
+                        same.add(o.buyer)
+                        if p.price == FULL:
+                            full.add(o.buyer)
+        result.append(dict(period=day or "All", purchases=len(group), buyers=len(buyers),
+                           distinct_months=len({o.day.strftime("%Y-%m") for o in group}),
+                           gap_gbp=total, largest_buyer_gbp=largest,
+                           largest_share_pct=share(largest, total), remaining_gbp=total-largest,
+                           repeat_gap_buyers=sum(len({o.day for o in items}) > 1
+                                                 for items in buyers.values()),
+                           no_later_small_order=len(buyers)-len(later),
+                           later_small_buyers=len(later), later_same_band_buyers=len(same),
+                           later_same_band_full_buyers=len(full),
+                           all_small_purchases=sum(day is None or o.day == day for o in small)))
+    return result
+
+
 if __name__ == "__main__":
     orders, rows = load()
     checks = audit(orders, rows)
     small = [o for o in orders if o.qty <= 24]
     write("price_bridge", bridge(small, checks))
+    write("recurrence", recurrence(small, checks))
