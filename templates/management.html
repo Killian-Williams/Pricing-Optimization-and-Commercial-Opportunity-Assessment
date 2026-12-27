@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review capacity | UK pricing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f4;color:#143548;font:15px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1180px;margin:auto;padding:24px}header{background:#102f42;color:white}header>div,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:30px;font-weight:600;letter-spacing:-.7px}small{font-size:12px;letter-spacing:1.6px;font-weight:700;color:#80deca}
+h2{font-size:19px;margin-bottom:8px}article,section{background:white;border:1px solid #dce5e6;border-radius:12px;padding:20px;min-width:0}
+.grid,.stats{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-bottom:16px}.stats{grid-template-columns:repeat(4,1fr)}
+strong{display:block;font-size:33px;color:#08675e}p,aside{color:#536b78}aside{font-size:13px;margin-top:12px}
+select,input{font:inherit;font-weight:600;padding:6px;border-radius:6px;border:1px solid #9db8bc;color:#173b4c;background:white;width:84px}
+.bar{display:grid;grid-template-columns:42px 1fr 74px;align-items:center;gap:10px;margin-top:12px}.bar b{text-align:right;font-size:13px}
+i{display:block;background:#0a8276;height:11px;border-radius:0 3px 3px 0}i+ i{background:#da8540;margin-top:3px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:9px 5px;text-align:right;border-bottom:1px solid #e6eded}td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:#536b78}.scroll{overflow:auto}mark{color:#08675e;background:#daf2ea;padding:3px 7px;border-radius:5px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}strong{font-size:24px}article,section,main{padding:12px}.stats{gap:8px}}
+</style>
+<header><div><div><small>UK RETAIL &nbsp; / &nbsp; 20 PRODUCTS &nbsp; / &nbsp; 2011</small><h1>How many accounts should Sales review?</h1></div>
+<label>Monthly limit &nbsp;<select id="cap"></select></label></div></header>
+<main><div class="stats" id="stats" aria-live="polite"></div>
+<div class="grid"><article><h2>Next-month gaps by selection month</h2>
+<p><b style="color:#08796e">■ Pricing</b> &nbsp; <b style="color:#a65519">■ Discount</b> &nbsp; · &nbsp; Difference at right</p>
+<div id="bars"></div><aside id="comparison"></aside></article>
+<article><h2>How reliable is the lead?</h2><mark>Five-slot stress test · fixed</mark>
+<p style="margin:15px 0">Pricing leads by £50.60. Removing one month at a time leaves a lead of £15.60 to £59.80.</p>
+<p>Removing one account and refilling its slots changes the lead to between −£9.20 and £69.80. Four of 15 tests erase the advantage.</p>
+<p style="border-top:1px solid #dce5e6;padding-top:12px;margin-top:15px"><b>Keep discount as a challenger.</b> Pricing won one of 11 matched-volume scenarios, tied eight and lost two.</p></article></div>
+<section><div class="row"><h2>What would each change contribute?</h2><div class="row">
+<label>Effective yield (%) <select id="yieldRate"><option>0</option><option selected>25</option><option>50</option><option>75</option><option>100</option></select></label>
+<label>Review cost (£) <input id="cost" type="number" min="0" step="0.01" value="5"></label></div></div>
+<aside>Fixed alternatives over five months. Choose one comparison. Yield is the assumed share converted to contribution before review costs.</aside>
+<div class="scroll"><table><thead><tr><th>Decision</th><th>Extra reviews</th><th>Gap change</th><th>Break-even cost / review</th><th>Net contribution</th></tr></thead><tbody id="results"></tbody></table></div>
+<aside>Illustrative economics exclude switching costs. Starting at five compares with no reviews. Switching from discount uses five monthly slots.</aside></section>
+<aside>Historical gaps are not guaranteed gains. Unsupported outcomes remain unknown. The hand warmer pilot is excluded. Source · Online Retail II, Daqing Chen, UCI, CC BY 4.0.</aside></main>
+<script>
+const data=__DATA__, el=id=>document.getElementById(id)
+const gbp=x=>x==null?'—':x.toLocaleString('en-GB',{style:'currency',currency:'GBP'})
+const money=x=>gbp(Math.round((x+1e-9)*100)/100)
+const pct=x=>(x*100).toFixed(1)+'%'
+const caps=[...new Set(data.frontier.map(r=>r.cap))]
+el('cap').innerHTML=caps.map(n=>'<option>'+n+'</option>').join('')
+el('cap').value=5
+function update(){
+ const rows=data.frontier.filter(r=>r.cap==el('cap').value)
+ const pick=(s,m='All')=>rows.find(r=>r.strategy===s&&r.period===m)
+ const p=pick('pricing'),d=pick('discount')
+ const cards=[['Pricing gap',money(p.captured_gbp),p.reviews+' reviews used'],['Capture',pct(p.captured_gbp/p.opportunity_gbp),'of '+money(p.opportunity_gbp)+' eligible'],['Vs discount',money(p.captured_gbp-d.captured_gbp),d.reviews+' discount reviews'],['Measurable',pct(p.measurable/p.reviews),p.measurable+' supported reviews']]
+ el('stats').innerHTML=cards.map(([a,b,c])=>'<article>'+a+'<strong>'+b+'</strong><p>'+c+'</p></article>').join('')
+ const width=x=>100*x/360+'%'
+ el('bars').innerHTML=rows.filter(r=>r.strategy==='pricing'&&r.period!=='All').map((r,i)=>{
+ const a=r.captured_gbp,b=pick('discount',r.period).captured_gbp
+ return '<div class="bar"><span>'+['Jun','Jul','Aug','Sep','Oct'][i]+'</span><div title="Pricing '+gbp(a)+' / Discount '+gbp(b)+'"><i style="width:'+width(a)+'"></i><i style="width:'+width(b)+'"></i></div><b>'+(a==null||b==null?'—':money(a-b))+'</b></div>'
+ }).join('')
+ el('comparison').textContent='Same monthly limit · Discount '+money(d.captured_gbp)+' · Revenue ranking '+money(pick('revenue').captured_gbp)+' · Dash indicates missing evidence.'
+}
+function economics(){
+ const cost=el('cost').valueAsNumber
+ el('results').innerHTML=data.economics.filter(r=>r.percent==el('yieldRate').value).map(r=>{
+ const ceiling=r.ceiling==null?'—':r.ceiling>0&&r.ceiling<.01?'&lt;£0.01':money(r.ceiling)
+ const net=Number.isFinite(cost)&&cost>=0?money(r.value-r.added*cost):'—'
+ return '<tr>'+[r.decision,r.added,money(r.gap),ceiling,'<b>'+net+'</b>'].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ }).join('')
+}
+el('cap').onchange=update
+el('cost').oninput=el('yieldRate').onchange=economics
+update();economics()
+</script></html>

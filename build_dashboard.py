@@ -210,3 +210,5 @@ if __name__ == "__main__":
     data = build()
     project(model(data))
     report(pages(data))
+    template = (ROOT / "templates/management.html").read_text(encoding="utf8")
+    (BI / "Management.html").write_text(template.replace("__DATA__", json.dumps(data)), encoding="utf8")
