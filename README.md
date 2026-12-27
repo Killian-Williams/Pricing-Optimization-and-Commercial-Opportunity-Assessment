@@ -8,6 +8,8 @@ This project uses [Online Retail II](https://doi.org/10.24432/C5CG6D) transactio
 
 From September 2010 through May 2011, UK buyers ordered **6,119 hand warmers** across **418 purchases**, generating **£12,090.90** in sales. Revenue is the sum of each purchase’s unit price multiplied by its quantity. It excludes other products on the invoice.
 
+Although 88% of purchases met the benchmark requirements, these transactions represented only 44.4% of product revenue. In a real scenario, management should therefore combine automated pricing reviews for smaller purchases with manual assessment of high-value wholesale agreements.
+
 ![At £1.85, 28 purchases accounted for 49.6% of units and £5,616.60 in revenue.](docs/figures/price-mix.svg)
 
 Orders averaged **108.4 units at £1.85** and **7.9 units at £2.10**. Large buyers may have qualified for volume discounts. These observations cannot tell us whether offering the lower price to smaller buyers would increase their orders.
