@@ -83,3 +83,130 @@ def project(tables):
     save(MODEL / "definition.pbism", dict(version="1.0"), "item/semanticModel/definitionProperties/1.0.0")
     save(MODEL / "model.bim", dict(name="Pricing", compatibilityLevel=1600,
          model=dict(culture="en-GB", defaultPowerBIDataSourceVersion="powerBI_V3", tables=tables)))
+
+
+DEF = REPORT / "definition"
+PREFIX = "item/report/definition/"
+
+
+def lit(value):
+    return {"expr": {"Literal": {"Value": value}}}
+
+
+def color(hexcode):
+    return {"solid": {"color": lit(f"'{hexcode}'")}}
+
+
+def props(**kwargs):
+    return [{"properties": kwargs}]
+
+
+def projection(entity, field, column=False):
+    binding = {"Expression": {"SourceRef": {"Entity": entity}}, "Property": field}
+    return dict(field={"Column" if column else "Measure": binding}, queryRef=f"{entity}.{field}")
+
+
+class Page:
+    def __init__(self, number, name, headline, note):
+        self.name = f"{number:020x}"
+        self.path = DEF / "pages" / self.name
+        self.count = 0
+        save(self.path / "page.json", dict(name=self.name, displayName=name, width=1280, height=720,
+             displayOption="FitToPage", objects=dict(background=props(color=color("#EFF4F6"),
+             transparency=lit("0D")))), PREFIX + "page/1.4.0")
+        self.banner((0, 0, 1280, 76), f"  0{number}    /    {headline}", "22pt", "#102F42")
+        self.banner((0, 662, 1280, 58), "   " + note, "12pt", "#10665F")
+
+    def place(self, box, visual):
+        self.count += 1
+        key = self.name[:18] + f"{int(self.name,16)*32+self.count:02x}"
+        x, y, width, height = box
+        position = dict(x=x, y=y, width=width, height=height, z=self.count, tabOrder=self.count)
+        save(self.path / "visuals" / key / "visual.json", dict(name=key, position=position,
+             visual=visual), PREFIX + "visualContainer/2.1.0")
+
+    def banner(self, box, text, size, background):
+        run = dict(value=text, textStyle=dict(fontSize=size, fontFamily="Segoe UI Semibold",
+                                              color="#FFFFFF"))
+        self.place(box, dict(visualType="textbox", objects=dict(general=props(
+            paragraphs=[dict(textRuns=[run])])), visualContainerObjects=dict(background=props(
+                show=lit("true"), color=color(background), transparency=lit("0D")))))
+
+    def chart(self, box, title, kind, entity, category, *measures):
+        roles = {}
+        values = [projection(entity, name) for name in measures]
+        if category:
+            axis = projection(entity, category, True)
+            if kind in ("tableEx", "slicer"):
+                values.insert(0, axis)
+            else:
+                roles["Category"] = dict(projections=[dict(axis, active=True)])
+        roles["Y" if "Category" in roles else "Values"] = dict(projections=values)
+        query = dict(queryState=roles)
+        if category and kind != "slicer":
+            query["sortDefinition"] = dict(sort=[dict(field=axis["field"], direction="Ascending")])
+        formatting = dict(title=props(show=lit("true"), text=lit(repr(title)), fontSize=lit("13D"),
+                          fontColor=color("#103749"), bold=lit("true")),
+                          background=props(show=lit("true"), color=color("#FFFFFF"), transparency=lit("0D")))
+        vis = dict(visualType=kind, query=query, visualContainerObjects=formatting)
+        if kind == "card":
+            vis["objects"] = dict(categoryLabels=props(show=lit("false")),
+                                  labels=props(fontSize=lit("26D"), color=color("#10665F"),
+                                               labelDisplayUnits=lit("1D")))
+        if kind == "slicer":
+            vis["objects"] = dict(data=props(mode=lit("'List'")), selection=props(
+                singleSelect=lit("true")), header=props(show=lit("false")))
+        self.place(box, vis)
+
+
+def report(pages):
+    save(DEF / "version.json", dict(version="2.0.0"), PREFIX + "versionMetadata/1.0.0")
+    theme = dict(name="CY24SU06", reportVersionAtImport="5.55", type="SharedResources")
+    save(DEF / "report.json", dict(themeCollection=dict(baseTheme=theme)), PREFIX + "report/2.1.0")
+    save(DEF / "pages/pages.json", dict(pageOrder=[p.name for p in pages], activePageName=pages[0].name),
+         PREFIX + "pagesMetadata/1.0.0")
+
+
+def pages(data):
+    stress = data["stress"]
+    overview = Page(1, "01   Review queue", "Five monthly reviews   ·   UK retail   /   20 products",
+                    "June–October 2011 selections   •   Outcomes follow one month later   •   Gaps are historical comparisons only")
+    for i, (label, measure) in enumerate([("Pricing gap", "Pricing"), ("Eligible gap captured", "Capture"),
+                                          ("Vs discount", "Lead"), ("Measurable reviews", "Measurable")]):
+        overview.chart((20+i*314, 94, 298, 130), label, "card", "Cycles", None, measure)
+    overview.chart((20, 240, 756, 406), "Next-month gap by selection month  /  GBP",
+                   "clusteredColumnChart", "Cycles", "Month", "Pricing", "Discount", "Revenue ranking")
+    overview.chart((792, 240, 468, 406), "Monthly comparison", "tableEx", "Cycles", "Month",
+                   "Pricing", "Discount", "Lead", "Capture")
+
+    limits = Page(2, "02   Capacity", "What does the next review add?",
+                  "Five to six slots added £19.20 across four reviews. Six to ten added £0.02 across six reviews.")
+    limits.chart((20, 94, 702, 552), "Historical gap by monthly limit  /  GBP", "lineChart",
+                 "Limits", "Cap", "Pricing gap", "Discount gap")
+    limits.chart((738, 94, 522, 552), "Pricing workload and same-limit comparison", "tableEx",
+                 "Limits", "Cap", "Reviews", "With evidence", "Pricing gap", "Discount gap")
+
+    checks = Page(3, "03   Robustness", "Does pricing still beat discount ranking?",
+                  f"Remove one account and refill   •   {stress['nonpositive']} of {stress['tested_buyers']} tests lose the lead"
+                  f"   •   Range £{stress['minimum']:.2f} to £{stress['maximum']:.2f}   •   Top account £{stress['top']:.2f}")
+    checks.chart((20, 94, 670, 552), "Matched reviews   /   pricing less discount, GBP",
+                 "clusteredBarChart", "Rules", "Rule", "Rules lead")
+    checks.chart((706, 94, 554, 552), "Five slots   /   lead after omitting each month, GBP",
+                 "clusteredBarChart", "Exclusions", "Omitted", "Exclusions lead")
+
+    choices = Page(4, "04   Economics", "Which change covers its review costs?",
+                   "Illustrative assumptions   •   Compare one row at a time   •   Break even is the cost ceiling per additional review")
+    for i, (name, field, title, measure) in enumerate([
+            ("Realisation", "Yield %", "Effective yield (%)", "Yield selected"),
+            ("UnitCost", "Cost GBP", "Cost per review (£)", "Cost selected")]):
+        choices.chart((20+i*212, 94, 196, 552), title, "slicer", name, field)
+        choices.chart((444+i*416, 94, 400, 130), title + " in use", "card", "Choices", None, measure)
+    choices.chart((444, 240, 816, 406), "Incremental contribution before switching costs",
+                  "tableEx", "Choices", "Decision", "Added reviews", "Added gap", "Break even", "Net contribution")
+    return [overview, limits, checks, choices]
+
+
+if __name__ == "__main__":
+    data = build()
+    project(model(data))
+    report(pages(data))
