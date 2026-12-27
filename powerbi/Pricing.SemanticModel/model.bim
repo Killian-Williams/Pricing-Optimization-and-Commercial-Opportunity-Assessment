@@ -1,0 +1,421 @@
+{
+  "name": "Pricing",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-GB",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "tables": [
+      {
+        "name": "Cycles",
+        "columns": [
+          {
+            "name": "Month",
+            "sourceColumn": "Month",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "P",
+            "sourceColumn": "P",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "D",
+            "sourceColumn": "D",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "R",
+            "sourceColumn": "R",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Slots",
+            "sourceColumn": "Slots",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Supported",
+            "sourceColumn": "Supported",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Eligible",
+            "sourceColumn": "Eligible",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Cycles",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Month\" = text, #\"P\" = number, #\"D\" = number, #\"R\" = number, #\"Slots\" = Int64.Type, #\"Supported\" = Int64.Type, #\"Eligible\" = number], {",
+                "{\"2011-06\", 10.0, 19.2, 0.0, 5, 3, 48.2},",
+                "{\"2011-07\", 34.6, 9.8, 6.4, 5, 2, 41.0},",
+                "{\"2011-08\", 28.5, 28.5, 9.6, 5, 4, 60.9},",
+                "{\"2011-09\", 192.11, 157.11, 181.31, 5, 3, 224.03},",
+                "{\"2011-10\", 334.44, 334.44, 144.0, 5, 2, 353.64}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Pricing",
+            "expression": "SUM('Cycles'[P])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Discount",
+            "expression": "SUM('Cycles'[D])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Revenue ranking",
+            "expression": "SUM('Cycles'[R])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Lead",
+            "expression": "[Pricing] - [Discount]",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Capture",
+            "expression": "DIVIDE([Pricing], SUM('Cycles'[Eligible]))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Measurable",
+            "expression": "DIVIDE(SUM('Cycles'[Supported]),SUM('Cycles'[Slots]))",
+            "formatString": "0.0%"
+          }
+        ]
+      },
+      {
+        "name": "Limits",
+        "columns": [
+          {
+            "name": "Cap",
+            "sourceColumn": "Cap",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "P",
+            "sourceColumn": "P",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "D",
+            "sourceColumn": "D",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "R",
+            "sourceColumn": "R",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Slots",
+            "sourceColumn": "Slots",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Supported",
+            "sourceColumn": "Supported",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Limits",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Cap\" = Int64.Type, #\"P\" = number, #\"D\" = number, #\"R\" = number, #\"Slots\" = Int64.Type, #\"Supported\" = Int64.Type], {",
+                "{1, 346.35, 300.11, 0.0, 5, 3},",
+                "{2, 354.35, 501.45, 146.31, 10, 5},",
+                "{3, 509.15, 520.65, 296.71, 15, 8},",
+                "{4, 589.85, 541.05, 306.31, 20, 12},",
+                "{5, 599.65, 549.05, 341.31, 25, 14},",
+                "{6, 618.85, 618.85, 550.75, 29, 16},",
+                "{7, 618.85, 618.85, 558.75, 32, 17},",
+                "{8, 618.87, 618.87, 558.75, 34, 18},",
+                "{9, 618.87, 618.87, 558.75, 35, 19},",
+                "{10, 618.87, 618.87, 566.75, 35, 19},",
+                "{20, 618.87, 618.87, 566.77, 35, 19}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Pricing gap",
+            "expression": "SELECTEDVALUE('Limits'[P])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Discount gap",
+            "expression": "SELECTEDVALUE('Limits'[D])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Reviews",
+            "expression": "SELECTEDVALUE('Limits'[Slots])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "With evidence",
+            "expression": "SELECTEDVALUE('Limits'[Supported])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Rules",
+        "columns": [
+          {
+            "name": "Rule",
+            "sourceColumn": "Rule",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Difference",
+            "sourceColumn": "Difference",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Rules",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Rule\" = text, #\"Difference\" = number], {",
+                "{\"Baseline\", 0.0},",
+                "{\"lookback days=28\", 0.0},",
+                "{\"lookback days=84\", -144.0},",
+                "{\"minimum invoices=5\", -32.38},",
+                "{\"minimum invoices=20\", 0.0},",
+                "{\"minimum customers=5\", 0.0},",
+                "{\"minimum customers=10\", 0.0},",
+                "{\"monthly review capacity=5\", 50.6},",
+                "{\"monthly review capacity=20\", 0.0},",
+                "{\"recent days=7\", 0.0},",
+                "{\"recent days=28\", 0.0}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Rules lead",
+            "expression": "SELECTEDVALUE('Rules'[Difference])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          }
+        ]
+      },
+      {
+        "name": "Exclusions",
+        "columns": [
+          {
+            "name": "Omitted",
+            "sourceColumn": "Omitted",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Difference",
+            "sourceColumn": "Difference",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Exclusions",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Omitted\" = text, #\"Difference\" = number], {",
+                "{\"2011-06\", 59.8},",
+                "{\"2011-07\", 25.8},",
+                "{\"2011-08\", 50.6},",
+                "{\"2011-09\", 15.6},",
+                "{\"2011-10\", 50.6}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Exclusions lead",
+            "expression": "SELECTEDVALUE('Exclusions'[Difference])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          }
+        ]
+      },
+      {
+        "name": "Realisation",
+        "columns": [
+          {
+            "name": "Yield %",
+            "sourceColumn": "Yield %",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Realisation",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Yield %\" = Int64.Type], {",
+                "{0},",
+                "{25},",
+                "{50},",
+                "{75},",
+                "{100}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      },
+      {
+        "name": "UnitCost",
+        "columns": [
+          {
+            "name": "Cost GBP",
+            "sourceColumn": "Cost GBP",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "UnitCost",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Cost GBP\" = Int64.Type], {",
+                "{0},",
+                "{1},",
+                "{2},",
+                "{5},",
+                "{10},",
+                "{15},",
+                "{20},",
+                "{25}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": []
+      },
+      {
+        "name": "Choices",
+        "columns": [
+          {
+            "name": "Decision",
+            "sourceColumn": "Decision",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Extra",
+            "sourceColumn": "Extra",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Amount",
+            "sourceColumn": "Amount",
+            "dataType": "double",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Choices",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "#table(type table [#\"Decision\" = text, #\"Extra\" = Int64.Type, #\"Amount\" = number], {",
+                "{\"Start five\", 25, 599.65},",
+                "{\"Switch from discount\", 0, 50.6},",
+                "{\"Expand to ten\", 10, 19.22},",
+                "{\"Expand to twenty\", 0, 0.0},",
+                "{\"Five to six\", 4, 19.2},",
+                "{\"Six to ten\", 6, 0.02}",
+                "})"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Yield selected",
+            "expression": "SELECTEDVALUE('Realisation'[Yield %],25) / 100",
+            "formatString": "0%"
+          },
+          {
+            "name": "Cost selected",
+            "expression": "SELECTEDVALUE('UnitCost'[Cost GBP],5)",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Added reviews",
+            "expression": "SELECTEDVALUE('Choices'[Extra])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Added gap",
+            "expression": "SELECTEDVALUE('Choices'[Amount])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          },
+          {
+            "name": "Break even",
+            "expression": "DIVIDE([Added gap] * [Yield selected],[Added reviews])",
+            "formatString": "£0.0000"
+          },
+          {
+            "name": "Net contribution",
+            "expression": "IF(HASONEVALUE('Choices'[Decision]),[Added gap] * [Yield selected] - [Added reviews] * [Cost selected])",
+            "formatString": "£#,0.00;(£#,0.00);£0.00"
+          }
+        ]
+      }
+    ]
+  }
+}
