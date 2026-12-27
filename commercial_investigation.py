@@ -1,6 +1,7 @@
 """Audit the UK hand warmer pilot and export local aggregate tables."""
 import csv
 import json
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal as D
@@ -10,7 +11,6 @@ from product_case import ROOT, SKU, SUMMARY, BANDS, verify_product
 from src.segmentation import assign
 from src.benchmarking import repricing_note
 from src.exceptions import amounts, classify
-from collections import defaultdict
 
 DETAIL = ROOT / "outputs/segmentation/band_peer_detail_v3.csv"
 OUT = ROOT / "outputs/commercial"
@@ -188,6 +188,45 @@ def bulk(orders):
     return result
 
 
+def inputs(orders, checks):
+    records = []
+
+    def add(metric, band, units, value, source, status="Observed", owner="Analytics"):
+        records.append(dict(sku=SKU, metric=metric, band=band, period="2010-09 to 2011-05",
+                            units=units, value=value, source=source, status=status, owner=owner))
+
+    daily = defaultdict(int)
+    for o in orders:
+        daily[o.buyer, o.day] += o.qty
+    for band in BANDS:
+        group = [o for o in orders if o.band == band]
+        n, units, sales = totals(group)
+        add("Purchases", band, "invoices", n, "hand_warmer.json")
+        add("Units sold", band, "units", units, "hand_warmer.json")
+        add("Product sales", band, "GBP", sales, "hand_warmer.json")
+        if band in BANDS[:2]:
+            add("Flat comparison", band, "GBP", FULL * units - sales, "price_bridge.csv", "Calculated")
+        else:
+            add("Peer gap", band, "GBP", None, "bulk.csv", "Unsupported")
+    cases = [o for o in orders if o.qty <= 24 and checks[o][0] == "Below reference"]
+    n, units, sales = totals(cases)
+    add("Flagged purchases", "1–24", "invoices", n, "price_bridge.csv")
+    add("Flagged units", "1–24", "units", units, "price_bridge.csv")
+    add("Flagged sales", "1–24", "GBP", sales, "price_bridge.csv")
+    add("Flagged buyers", "1–24", "buyers", len({o.buyer for o in cases}), "recurrence.csv")
+    for label, subset in (("Peer gap", cases), ("Gap excluding buyer-days over 24 units",
+                                               [o for o in cases if daily[o.buyer, o.day] <= 24])):
+        gap = sum((checks[o][2] for o in subset), D(0)).quantize(D(".01"))
+        add(label, "1–24", "GBP", gap, "band_peer_detail_v3.csv", "Calculated")
+    for metric, units, owner in (("Unit cost", "GBP/unit", "Finance"),
+                                 ("Review cost", "GBP/account", "Finance"),
+                                 ("Recovery rate", "fraction", "Sales"),
+                                 ("Volume response", "fractional change", "Commercial Analytics")):
+        add(metric, "1–24", units, None, "Pending validation", "Assumption", owner)
+        records[-1]["period"] = "Scenario"
+    return records
+
+
 if __name__ == "__main__":
     orders, rows = load()
     checks = audit(orders, rows)
@@ -195,3 +234,4 @@ if __name__ == "__main__":
     write("price_bridge", bridge(small, checks))
     write("recurrence", recurrence(small, checks))
     write("bulk", bulk(orders))
+    write("scenario_inputs", inputs(orders, checks))

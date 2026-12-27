@@ -51,3 +51,10 @@ class CommercialTests(unittest.TestCase):
         self.assertEqual((mid["units"], high["units"]), (73, 49))
         self.assertEqual((mid["multiple_orders"], mid["multiple_dates"]), (1, 0))
         self.assertIsNone(high["peer_gap_gbp"])
+
+    def test_daily_sensitivity(self):
+        rows = [order(str(i), qty=6) for i in range(5)]
+        checks = {o: ("Below reference", "", ci.D("1.50")) for o in rows}
+        data = ci.inputs(rows, checks)
+        self.assertEqual([r["value"] for r in data if r["metric"].startswith("Gap excluding")], [0])
+        self.assertTrue(all(r["value"] is None for r in data if r["status"] == "Assumption"))
