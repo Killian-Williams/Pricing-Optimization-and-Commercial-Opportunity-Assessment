@@ -1,5 +1,7 @@
 # Retail pricing and account review
 
+**Where is the business potentially losing revenue through inconsistent pricing, and which pricing opportunities should management prioritise for investigation?**
+
 **Keep the hand warmer price unchanged while Sales checks one buyer’s volume terms. Test five account reviews per month across the wider portfolio.** These decisions draw on separate UK samples from [Online Retail II](https://doi.org/10.24432/C5CG6D).
 
 [Executive brief (PDF)](docs/Executive-brief.pdf) · [Excel scenarios](docs/FINANCE.md) · [Power BI project](powerbi/README.md) · [Reproduction guide](docs/REPRODUCE.md)
@@ -15,6 +17,8 @@ To explore capacity without Power BI Desktop, download [the standalone dashboard
 ## Red Retrospot Hand Warmer · SKU 22632
 
 From September 2010 through May 2011, UK buyers ordered **$units hand warmers** across **$pilot_total purchases**, generating **$revenue** in sales. Revenue is the sum of each purchase’s unit price multiplied by its quantity. It excludes other products on the invoice.
+
+Although 88% of purchases met the benchmark requirements, these transactions represented only 44.4% of product revenue. In a real scenario, management should therefore combine automated pricing reviews for smaller purchases with manual assessment of high-value wholesale agreements.
 
 ![At $bulk_price, $low_orders purchases accounted for $low_volume of units and $low_sales in revenue.](docs/figures/price-mix.svg)
 
