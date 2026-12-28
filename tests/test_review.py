@@ -45,3 +45,23 @@ class ReviewTests(unittest.TestCase):
         self.files[key] = self.files[key].replace("18,13,618.87", "18,13,617.87")
         with self.assertRaisesRegex(ValueError, "Results changed"):
             render(self.files)
+
+    def test_decision_links_and_inputs(self):
+        import json
+        import re
+        from pathlib import Path
+
+        for name in ("README.md", "docs/FINANCE.md", "docs/ROBUSTNESS.md", "powerbi/README.md"):
+            path = ROOT / name
+            for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf8")):
+                if "://" not in target:
+                    self.assertTrue((path.parent / Path(target.split("#")[0])).exists(), target)
+        data = json.loads((ROOT / "evidence/finance.json").read_text(encoding="utf8"))
+        self.assertEqual(set(data), {"sku22632", "queue"})
+        sku = data["sku22632"]
+        self.assertEqual((sku["units"], sku["accounts"], sku["gap"]), (108, 1, 27))
+        self.assertAlmostEqual(sku["sales"] + sku["gap"], 2.10 * sku["units"])
+        queue = data["queue"]
+        self.assertEqual(queue["pricing_6"][0] - queue["pricing_5"][0], 4)
+        self.assertAlmostEqual(queue["pricing_6"][1] - queue["pricing_5"][1], 19.20)
+        self.assertAlmostEqual(queue["pricing_5"][1] - queue["discount_5"][1], 50.60)

@@ -1,10 +1,18 @@
-# Pricing Analysis
+# Retail pricing and account review
 
-**How should an online retail company price a product to increase revenue while maintaining customer demand?**
+**Keep the hand warmer price unchanged while Sales checks one buyer’s volume terms. Test five account reviews per month across the wider portfolio.** These decisions draw on separate UK samples from [Online Retail II](https://doi.org/10.24432/C5CG6D).
 
-This project uses [Online Retail II](https://doi.org/10.24432/C5CG6D) transactions to investigate that question for the **Red Retrospot Hand Warmer (SKU 22632)**. It compares unit prices across similar UK orders to help a pricing analyst decide which discounts warrant review. The analysis measures historical price differences. Estimating how buyers would respond to a price change requires a separate demand study.
+[Executive brief (PDF)](docs/Executive-brief.pdf) · [Excel scenarios](docs/FINANCE.md) · [Power BI project](powerbi/README.md) · [Reproduction guide](docs/REPRODUCE.md)
 
-## Unit price, purchase quantity and revenue
+| Commercial question | Evidence | Recommended action |
+|---|---|---|
+| Did small orders receive an unexplained discount? | [One buyer](docs/PHASE_1_INVESTIGATION.md) accounted for all £27 across 17 invoices on two days. | Check the purchase agreement and delivery schedule. |
+| Would a higher price protect contribution? | The [illustrative Base case](docs/FINANCE.md) needs 97 units at £2.00 to cover one £5 review at £1 variable cost. | Verify costs and test demand before changing terms. |
+| How valuable is another review? | [Four extra reviews](docs/ROBUSTNESS.md) identified £19.20 more historical gap across five months. | Record the sixth candidate separately and measure actual costs. |
+
+To explore capacity without Power BI Desktop, download [the standalone dashboard](powerbi/Management.html) and open it locally in a browser. The dashboard covers 20 products and excludes the hand warmer.
+
+## Red Retrospot Hand Warmer · SKU 22632
 
 From September 2010 through May 2011, UK buyers ordered **6,119 hand warmers** across **418 purchases**, generating **£12,090.90** in sales. Revenue is the sum of each purchase’s unit price multiplied by its quantity. It excludes other products on the invoice.
 
@@ -18,7 +26,7 @@ Just **9 orders of 49 units or more** generated **£5,305.80 (43.9% of revenue)*
 
 ## Findings and recommendation
 
-**Review comparable orders of 1–24 units first.** Both quantity bands in this range had a median unit price of £2.10. For an order below its peer benchmark, check the volume agreement, promotion and invoice terms before recommending a correction.
+**Check whether the invoices drew on one volume agreement.** One buyer ordered 30 units on 1 December 2010 and 78 on 2 December. Excluding purchases where daily volume exceeded 24 units removes the entire £27 supported gap. The invoice history cannot establish whether the buyer qualified for combined pricing.
 
 ![Hand warmer benchmark coverage by order size. 368 of 418 purchases had enough peer history. Neither band above 24 units had a supported comparison.](docs/figures/hand-warmer.svg)
 
@@ -37,6 +45,8 @@ The pilot covered 368 of 418 purchases (88.0%) through May 2011. Orders of 49 or
 The [account-selection backtest](docs/BACKTESTING.md) excluded SKU 22632. It tested how Sales could allocate limited review time across other products. Each selection from June through October 2011 was evaluated against the following month’s purchases.
 
 With five reviews per month, pricing exceptions identified **£599.65 of £727.77** in measurable next-month gaps (82.4%). That was £50.60 more than the largest-discount strategy. At 35 reviews each, the two strategies tied at £618.87. These amounts describe historical gaps across the wider study and do not estimate revenue gains for the hand warmer.
+
+The £50.60 lead at five slots disappears or reverses in four of 15 account-removal tests. Keep discount ranking as a challenger. The [robustness study](docs/ROBUSTNESS.md) explains how the next buyer fills a vacated slot.
 
 <details>
 <summary>View strategy and workload comparisons</summary>
@@ -75,6 +85,17 @@ Use the project environment for commands that read the local database or run int
 | `python build_review.py --check` | Detect outdated pages and charts |
 | `python -m unittest discover -s tests -v` | Test imports, backtesting, reporting and publication controls after a full build |
 | `python -m unittest -v test_pricing_engine` | Check workbook reconciliation and pricing rules |
+
+### Commercial analysis after the full build
+
+| Command | Purpose |
+| --- | --- |
+| `python commercial_investigation.py` | Reconcile the pilot and export local review tables |
+| `python robustness.py` | Replay workload limits and test account concentration |
+| `python finance_inputs.py` | Rebuild the public scenario inputs after checking the study scope |
+| `python build_dashboard.py` | Refresh the Power BI project and browser dashboard |
+
+The [Excel guide](docs/FINANCE.md) describes the model builder and native Excel verification. The executive brief can be rebuilt with `python build_executive.py` using ReportLab 4.4.9. Review all scenario assumptions before publishing a refresh.
 
 ## Architecture
 
