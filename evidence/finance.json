@@ -1,0 +1,29 @@
+{
+  "sku22632": {
+    "invoices": 17,
+    "units": 108,
+    "sales": 199.8,
+    "gap": 27.0,
+    "accounts": 1,
+    "daily_gap": 0.0,
+    "flat": 30.0
+  },
+  "queue": {
+    "pricing_5": [
+      25,
+      599.65
+    ],
+    "discount_5": [
+      25,
+      549.05
+    ],
+    "pricing_6": [
+      29,
+      618.85
+    ],
+    "pricing_10": [
+      35,
+      618.87
+    ]
+  }
+}
